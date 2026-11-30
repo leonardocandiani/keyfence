@@ -10,7 +10,7 @@
 const fs = require('fs');
 const os = require('os');
 const { shape, entropy, edgeOf, LETTERS_ONLY_MIN } = require('./detect');
-const { FORMATTED, commonForm, PUBLIC_KEY_LINE } = require('./forms');
+const { FORMATTED, commonForm, onlyPinnedPackage, PUBLIC_KEY_LINE } = require('./forms');
 
 function apiKey(cfg) {
   if (process.env[cfg.jev.apiKeyEnv]) return process.env[cfg.jev.apiKeyEnv];
@@ -168,7 +168,7 @@ function candidatesOf(text, skip = [], max = 12) {
   const words = String(text).replace(PUBLIC_KEY_LINE, ' ').split('\n').flatMap((line) => [...line.matchAll(/\S+/g)]
     .map((m) => ({ w: edgeOf(line.slice(0, m.index), m[0], line.slice(m.index + m[0].length)), before: line.slice(0, m.index) })));
   for (const { w, before } of words) {
-    if (seen.has(w) || !mayBeSecret(w, cue, NOUN_RIGHT_BEFORE.test(before)) || isLabeledRecordId(w, before) || isCliOption(w, before)) continue;
+    if (seen.has(w) || !mayBeSecret(w, cue, NOUN_RIGHT_BEFORE.test(before)) || isLabeledRecordId(w, before) || isCliOption(w, before) || onlyPinnedPackage(text, w)) continue;
     seen.add(w);
     out.push(w);
   }

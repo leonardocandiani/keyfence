@@ -63,6 +63,29 @@ for (const w of ['aB3*kL9?zQ2x', 'Ab*cd9.Xy', 'Kq9*zPm2x!']) {
   check(`a secret with a wildcard character is still a candidate: ${w}`, mayBeSecret(w, true));
 }
 
+// A pinned package handed to a package runner (`npx name@1.2.3`) is not a candidate. Anything else with
+// an `@` still is: no runner before it, a label, a flag of another program, a date, a second `@`.
+const at = (...p) => p.join('@');
+const SPEC = at('supabase', '2.122.0');
+for (const cmd of [`npx --yes ${SPEC} functions deploy`, `bunx ${at('vercel', '65.14.0')} deploy`, `npm install -D ${at('@supabase/supabase-js', '2.45.0')}`, `pnpm dlx ${at('next', '15.0.0-canary.123')} build`, `rode npx ${SPEC}.`]) {
+  check(`a package after a runner is not a candidate: ${cmd}`, candidatesOf(`${cmd} com a chave`).length === 0);
+}
+for (const [msg, w] of [
+  [`use ${at('palavra', '123')} no painel`, at('palavra', '123')], [`use ${at('Nome', '2026')} no painel`, at('Nome', '2026')],
+  [`a senha do painel é ${at('maria', '12.11.1990')}`, at('maria', '12.11.1990')], [`use ${SPEC} no painel`, SPEC],
+  [`senha: ${at('abc', '1.2.3')}`, at('abc', '1.2.3')], [`mysql -u root -p ${at('abc', '1.2.3')}`, at('abc', '1.2.3')],
+  [`npx ${at('abc', 'def', '1.2.3')}`, at('abc', 'def', '1.2.3')], [`npx ${at('Abc', '1.2.3')}`, at('Abc', '1.2.3')],
+  [`npx ${at('abc', '012.1.3')}`, at('abc', '012.1.3')], [`npx -p ${at('maria', '12.11.1990')} cmd`, at('maria', '12.11.1990')],
+  ...['--password', '--token', '--pass', '--package'].map((f) => [`npm i ${f} ${at('maria', '12.11.1990')}`, at('maria', '12.11.1990')]),
+ [`npx cowsay ${SPEC}`, SPEC], [`npx ${SPEC} e depois entre com ${SPEC}`, SPEC],
+]) {
+  check(`still a candidate: ${msg}`, candidatesOf(msg).includes(w));
+}
+
+for (const msg of [`password=${at('abc', '1.2.3')}`, `token=${at('abc', '1.2.3')}`]) {
+  check(`still a candidate: ${msg}`, candidatesOf(msg).includes(msg));
+}
+
 (async () => {
   // --- masking ---------------------------------------------------------------
   const pw = 'g' + r(5, 'abcdefghij') + r(3, '0123456789'); // 'g' fora do hex: só letras a-f e dígitos viram prefixo de hash e não são candidatos

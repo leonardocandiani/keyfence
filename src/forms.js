@@ -76,6 +76,41 @@ function isPath(w) {
   return parts.length >= 1 && parts.every((x) => word(x) && (x.match(/[A-Za-z]/g) || []).length >= 3);
 }
 
+// `npx --yes name@1.2.3`: a pinned package handed to a package runner, quoted in every deploy command.
+// The runner right before it is what says so: alone, `word@12.11.1990` is as often a password.
+const SEMVER = '(?:0|[1-9]\\d{0,3})\\.(?:0|[1-9]\\d{0,4})\\.(?:0|[1-9]\\d{0,5})(?:-(?:alpha|beta|rc|next|canary|dev|pre)(?:\\.\\d{1,8}){0,3})?';
+const PACKAGE_NAME = '(?:@[a-z0-9-]{1,40}(?:\\.[a-z0-9-]{1,40}){0,3}\\/)?[a-z0-9-]{1,60}(?:\\.[a-z0-9-]{1,40}){0,3}';
+const RUNNER = '(?:npx|bunx|pnpx|(?:npm|pnpm|yarn|bun)[ \\t]+(?:i|install|add|dlx|x|exec))';
+// A closed list of flags that take no value: after `-p`, `--token` or any other flag the word stays judged.
+const FLAG = '(?:-y|--yes|-g|--global|-D|--save-dev|-E|--save-exact|-q|--quiet|--prefer-offline)';
+const PINNED = new RegExp(`(?<![\\w./-])${RUNNER}(?:[ \\t]+${FLAG}){0,6}[ \\t]+(${PACKAGE_NAME}@${SEMVER})(?![\\w@+-]|\\.\\w)`, 'g');
+
+const PINNED_WORD = new RegExp(`^${PACKAGE_NAME}@${SEMVER}$`);
+
+// Where each pinned package starts, worked out once per text: a pasted log can name thousands.
+let spots = { text: null, byWord: new Map() };
+function pinnedSpots(text) {
+  if (spots.text !== text) {
+    spots = { text, byWord: new Map() };
+    for (const m of text.matchAll(PINNED)) {
+      if (!spots.byWord.has(m[1])) spots.byWord.set(m[1], new Set());
+      spots.byWord.get(m[1]).add(m.index + m[0].length - m[1].length);
+    }
+  }
+  return spots.byWord;
+}
+
+// True when every place `w` shows up in the text is that position. One bare mention keeps it judged.
+function onlyPinnedPackage(text, w) {
+  // Only a word shaped like a package pays for a pass over the whole text.
+  if (!PINNED_WORD.test(w)) return false;
+  const s = String(text);
+  const at = pinnedSpots(s).get(w);
+  if (!at) return false;
+  for (let i = s.indexOf(w); i >= 0; i = s.indexOf(w, i + 1)) if (!at.has(i)) return false;
+  return true;
+}
+
 // A pasted markup tag (`</nav-header>`, `<my-component>`): a placeholder, not a value.
 const isMarkupTag = (w) => /^<\/?[A-Za-z][\w-]*(?:\s[^<>]*)?\/?>$/.test(w);
 
@@ -166,4 +201,4 @@ const KEY_TYPE = '(?:sk-)?(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp(?:256|384|
 const PUBLIC_KEY = new RegExp(`^${KEY_TYPE}(?:\\s+[A-Za-z0-9+/]{20,}={0,3})?(?:\\s|$)`);
 const PUBLIC_KEY_LINE = new RegExp(`${KEY_TYPE}(?:\\s+[A-Za-z0-9+/]{20,}={0,3}(?:[ \\t]+\\S+)?)?`, 'g');
 
-module.exports = { FORMATTED, commonForm, isAutonomiaEventId, PUBLIC_KEY, PUBLIC_KEY_LINE, strongShape, isCamelIdentifier, isNameIdentifier, isSessionName, isFileName, isEmail };
+module.exports = { FORMATTED, commonForm, onlyPinnedPackage, isAutonomiaEventId, PUBLIC_KEY, PUBLIC_KEY_LINE, strongShape, isCamelIdentifier, isNameIdentifier, isSessionName, isFileName, isEmail };
