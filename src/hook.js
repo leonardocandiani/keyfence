@@ -538,7 +538,11 @@ function startClassifier(d, prompt, settled, cfg, ttl) {
 // notices. Only what the user pastes is a credential disclosure; these carry ids,
 // names and code. They are cut out before anything is scanned or captured.
 const NOT_TYPED = /<(cross-session-message|teammate-message|agent-message|system-reminder|task-notification|channel)\b[^>]*>[\s\S]*?<\/\1(?:\s[^>]*)?>/g;
-const stripNotTyped = (text) => text.replace(NOT_TYPED, ' ').trim();
+// The bot (segsclaw) opens each turn with a block of its own metadata (chat id, sender, message id) and puts what
+// the person wrote after it, wrapped in <user_message>. The block is the system speaking, not a disclosure; the
+// text after it stays. It has no closing line: it runs to <user_message>, or to the end when none follows.
+const BOT_CONTEXT = /(?<![^\n])\[CONTEXTO DO SISTEMA PARA ESTE TURNO\.[\s\S]*?(?=<user_message>|$)/g;
+const stripNotTyped = (text) => text.replace(NOT_TYPED, ' ').replace(BOT_CONTEXT, ' ').trim();
 // Events a service pushes into a session without a wrapper tag: "[monitor] [kind]: text"
 // at the start and "ref: <id>" at the very end. The tag may carry a detail ("[monitor, resumo de 30 min]"),
 // and a session that receives it from a peer gets a lead line before and a note after.
