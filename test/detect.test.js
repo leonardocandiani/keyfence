@@ -138,6 +138,29 @@ for (const [text, secret, message] of [
   }
 }
 
+// The name the bot gives a downloaded media file (`<prefix>_<epoch ms>_<last 8 of the message id>.<ext>`, in
+// /tmp/segsclaw-media) names a file and opens nothing; the same shape with a prefix and extension the bot never
+// writes is a random token and stays caught, and a password typed in the same message is still captured.
+{
+  const midia = ['sticker', '1764000000000', '12345ab6'].join('_') + '.jpg';
+  const rnd = ['qzKd8fXm', '1764000000000', 'Rw93kz7Q'].join('_') + '.xyz9';
+  const pw = ['Kx9', 'mQ2zL!pR7'].join('');
+  for (const [text, opts, secret] of [
+    [`Arquivo salvo em ${midia}`, { message: true, ambiguous: true }, false],
+    [`120363413259260955@g.us: ${midia}`, { message: true, ambiguous: true }, false],
+    [`[Maria]: [imagem enviada: ${midia}] olha isso`, { message: true, ambiguous: true }, false],
+    [midia, { message: true, ambiguous: true }, false],
+    [`Arquivo salvo em ${rnd}`, { message: true, ambiguous: true }, true],
+    [`Arquivo salvo em ${midia}\nSenha: ${pw}`, { message: true, ambiguous: true }, true],
+  ]) {
+    const r = scan(text, opts);
+    const values = [...r.findings, ...r.ambiguous].map((f) => f.value);
+    const hit = values.length > 0;
+    if (hit !== secret) { fail++; fps.push(`  media file name (${secret ? 'missed' : 'false positive'}): ${text.replace(midia, '<MIDIA>').replace(rnd, '<RANDOM>')}`); }
+    if (secret && text.includes(pw) && (!values.includes(pw) || values.includes(midia))) { fail++; fps.push('  media file name: typed password not the only capture'); }
+  }
+}
+
 // `Senha:` followed by a login e-mail on the next line: the e-mail is the login, the password is the word that
 // follows it (same line or the line below). Found by the Central's property test (PR 982).
 {
