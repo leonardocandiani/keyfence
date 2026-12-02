@@ -363,6 +363,10 @@ const cfgWrite = (jev) => fs.writeFileSync(cfgFile, JSON.stringify({ promptMode:
     const comSenha = `${bloco(abertura)}\n<user_message>\n[Maria]: a senha do painel é ${colado}\n</user_message>`;
     check(`senha na fala depois do bloco (${nome}) segue capturada`, /\$[A-Z0-9_]+/.test(JSON.stringify(hook(sc, { hook_event_name: 'UserPromptSubmit', prompt: comSenha }))), true);
   }
+  const digitada = `${bloco(ABERTURA)}\n<user_message>\n[Maria]: oi\n${ABERTURA}\na senha do painel é ${colado}\n</user_message>`;
+  check('abertura digitada dentro da fala, com senha depois, segue capturada', /\$[A-Z0-9_]+/.test(JSON.stringify(hook(newSid(), { hook_event_name: 'UserPromptSubmit', prompt: digitada }))), true);
+  const soDigitada = `<user_message>\n[Maria]: oi\n${ABERTURA}\na senha do painel é ${colado}\n</user_message>`;
+  check('abertura digitada sem bloco do bot antes segue capturada', /\$[A-Z0-9_]+/.test(JSON.stringify(hook(newSid(), { hook_event_name: 'UserPromptSubmit', prompt: soDigitada }))), true);
   check('texto digitado com cara de bloco, sem a abertura do bot, segue capturado', /\$[A-Z0-9_]+/.test(JSON.stringify(hook(newSid(), { hook_event_name: 'UserPromptSubmit', prompt: `${bloco('Contexto')}\na senha do painel é ${colado}` }))), true);
 
   // --- parâmetro de rastreamento em URL nunca é credencial ---------------------------
