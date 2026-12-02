@@ -135,6 +135,10 @@ const isEventRef = (w) => {
 // `ev_autonomia_<kind>_<epoch ms>_<suffix>`. It names the event whose reply is being sent; it opens nothing.
 const isAutonomiaEventId = (w) => /^ev_autonomia_[a-z0-9]{1,4}_\d{10,13}_[a-z0-9]{4,12}$/.test(w);
 
+// A media file the bot (segsclaw) downloads to /tmp/segsclaw-media: `<prefix>_<epoch ms>_<last 8 of the message id>.<ext>`
+// (img, doc, sticker, audio-bruto...). It names a file the bot already holds; it opens nothing.
+const isMediaFileName = (w) => /^[a-z]+(?:-[a-z]+)*_1[5-9]\d{11}_[A-Za-z0-9]{8}\.(?:jpe?g|png|webp|gif|ogg|oga|opus|mp[34]|m4a|wav|pdf|docx?|xlsx?|pptx?|csv|txt|json|bin)$/.test(w);
+
 // The mark `central sessoes avisar` put after `ref:` until 22/10/2026: `aviso-leis-<epoch>-<8 or 64 hex>`.
 // It names one delivery of a notice between sessions; it opens nothing.
 const isAvisoRef = (w) => /^aviso-leis-\d{10,13}-[0-9a-f]{8}(?:[0-9a-f]{56})?$/.test(w);
@@ -201,4 +205,4 @@ const KEY_TYPE = '(?:sk-)?(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp(?:256|384|
 const PUBLIC_KEY = new RegExp(`^${KEY_TYPE}(?:\\s+[A-Za-z0-9+/]{20,}={0,3})?(?:\\s|$)`);
 const PUBLIC_KEY_LINE = new RegExp(`${KEY_TYPE}(?:\\s+[A-Za-z0-9+/]{20,}={0,3}(?:[ \\t]+\\S+)?)?`, 'g');
 
-module.exports = { FORMATTED, commonForm, onlyPinnedPackage, isAutonomiaEventId, PUBLIC_KEY, PUBLIC_KEY_LINE, strongShape, isCamelIdentifier, isNameIdentifier, isSessionName, isFileName, isEmail };
+module.exports = { FORMATTED, commonForm, onlyPinnedPackage, isAutonomiaEventId, isMediaFileName, PUBLIC_KEY, PUBLIC_KEY_LINE, strongShape, isCamelIdentifier, isNameIdentifier, isSessionName, isFileName, isEmail };
