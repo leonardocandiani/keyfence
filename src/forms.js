@@ -168,8 +168,10 @@ function commonForm(w) {
   if (isMessageId(s)) return 'id';
   if (isEventRef(s) || isAvisoRef(s) || isAutonomiaEventId(s)) return 'eventref';
   if (isShortHash(s)) return 'hash';
-  if (isFileName(s)) return 'file';
-  if (isPath(s)) return 'path';
+  // `$HOME/.config/app/hosts.env`: the variable that opens a path stands for a folder, like `~`.
+  const rooted = s.replace(/^\$(?:\{[A-Za-z_]\w*\}|[A-Za-z_]\w*)(?=\/)/, '~');
+  if (isFileName(rooted)) return 'file';
+  if (isPath(rooted)) return 'path';
   if (isGlob(s)) return 'glob';
   if (isMarkupTag(s)) return 'markup';
   if (isVarRef(s)) return 'varref';
