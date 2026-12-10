@@ -114,6 +114,15 @@ const rejects = async (p) => { try { await p; return false; } catch { return tru
   check('classifier: the same value again opens no third name', holds('painel/default-3', guess), false);
   await capture(typed, false);
   check('typed value still rotates the entry', holds('painel/default', typed), true);
+  // The free name cannot be worked out: writing under the original name could replace its value.
+  const realFree = vault.freeAlias;
+  vault.freeAlias = () => { throw new Error('vault unreadable'); };
+  const blind = `Dd4${r(30)}`;
+  const quiet = await capture(blind, true);
+  check('classifier: no free name, the stored value stays', holds('painel/default', typed), true);
+  check('classifier: no free name, the env file still keeps the value', fs.readFileSync(path.join(tmp, 'g.env'), 'utf8').includes(blind), true);
+  check('classifier: no free name, no vault claim to the agent', String(quiet).includes('keyfence vault'), false);
+  vault.freeAlias = realFree;
   builder.build = realBuild;
 
   // CLI: never a value, and adding needs a real terminal

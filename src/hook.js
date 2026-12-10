@@ -446,12 +446,14 @@ async function captureText(ctx, keep, logins = []) {
     const sizes = [];
     for (const rec of build(prompt, keep, d.cwd, logins, opts)) {
       // The background classifier guesses; a guess never takes the place of a stored value.
-      if (ctx.background && cfg.capture.vault !== false) rec.alias = freeVaultAlias(rec);
+      // No free name known (the vault could not be read): the env file keeps the value, the vault is left alone.
+      const free = ctx.background && cfg.capture.vault !== false ? freeVaultAlias(rec) : rec.alias;
+      if (free) rec.alias = free;
       const items = Object.entries(rec.fields).map(([role, value]) => ({ value, rule: role, envName: rec.envNames[role] }));
       const r = save(items, prompt, d.cwd, cfg);
-      require('./capture').remember(r.file, Object.fromEntries(r.saved.map((x) => [x.name, { alias: rec.alias, role: x.rule, environment: rec.environment }])));
+      if (free) require('./capture').remember(r.file, Object.fromEntries(r.saved.map((x) => [x.name, { alias: rec.alias, role: x.rule, environment: rec.environment }])));
       mark(d.session_id, r.saved.map((x) => ({ d: 'store', n: x.name, file: r.file, h: hash(x.value), rule: x.rule })), ttl);
-      const stored = await storeInVault(rec, cfg);
+      const stored = free ? await storeInVault(rec, cfg) : '';
       sizes.push(...r.saved.map((x) => ({ name: x.name, size: x.value.length })));
       const names = r.saved.map((x) => `${x.rule} $${x.name}${x.reused ? ' (already saved)' : ''}`).join(', ');
       lines.push(`${rec.alias} [${names}] in ${r.project ? "the project's git-ignored" : 'the private'} ${r.file}${stored}`);
@@ -493,7 +495,7 @@ function freeVaultAlias(rec) {
   try {
     return require('./vault').freeAlias(rec.alias, rec.fields);
   } catch {
-    return rec.alias;
+    return null;
   }
 }
 
