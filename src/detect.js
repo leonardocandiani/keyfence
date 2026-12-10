@@ -164,7 +164,9 @@ function looksSecret(v, labeled = false, message = false, shape = {}) {
   if (isReference(v) && !/\(/.test(v)) return false;
   const h = entropy(v);
   // Under a label a weak password is still a password (robson9999): lower floor.
-  const floor = labeled ? 2.2 : v.length < 16 ? 2.8 : 3.0;
+  // A password label settles it: a real password may repeat a few characters, so
+  // only filler (one character over and over) stays under the floor.
+  const floor = passwordLabel ? 1.0 : labeled ? 2.2 : v.length < 16 ? 2.8 : 3.0;
   if (/^[A-Za-z]+$/.test(v)) {
     // Under a password label a word is the password ("senha: flamengo"); under
     // token or key it is more likely a field name ("token": "Categoria").

@@ -210,7 +210,12 @@ for (const [text, secret, message] of [
   const pw = ['Zq7', r(5)].join(''); // always a digit, so it never passes for a word
   const long = ['Zq7!', r(10)].join('');
   const key = ['Vb4', r(25)].join('');
+  // Few distinct characters (entropy under 2.2): 1 in 1000 drawn passwords has this shape.
+  const few = ['Zq7', 'ZqZqZ'].join('');
   const caught = [
+    [`| Senha | ${few} |`, few],
+    [`**Senha:** \`${few}\``, few],
+    [`Usuário | Senha\n--- | ---\njoao | ${few}\n\nfim`, few],
     [`| **Senha** | \`${pw}\` |`, pw],
     [`| Senha | ${pw} |`, pw],
     [`| **Campo** | **Valor** |\n|---|---|\n| **Password** | **${long}** |`, long],
