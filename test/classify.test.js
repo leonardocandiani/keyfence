@@ -129,6 +129,17 @@ async function waitFor(fn, ms = 10000) {
   check('cue: "a chave da fipe é <hex>" is saved at once', fs.readFileSync(envFile, 'utf8').includes(cued), true);
   check('cue: no word is left for the classifier', /checking \d+ more word/.test(ctx(cp)), false);
 
+  // A path opened by a variable, quoted inside a command (a cron prompt), is not a candidate.
+  const { candidatesOf } = require('../src/jev');
+  const { commonForm } = require('../src/forms');
+  const store = ['$HOME', '.config', 'keyfence', 'secrets' + '.env'].join('/');
+  const cron = `Rode: (set -a; . "${store}" >/dev/null 2>&1; set +a; uv run rows.py). A senha fica no cofre.`;
+  check('path: variable-rooted path is not a candidate', candidatesOf(cron).includes(store), false);
+  check('path: braced variable', commonForm(store.replace('$HOME', '${XDG_CONFIG_HOME}')), 'file');
+  check('path: variable and folders', commonForm('$APP_DIR/src/auth'), 'path');
+  const mixed = `$ab/Zq7${r(20)}`;
+  check('path: a random segment after a variable stays judged', commonForm(mixed), null);
+
   server.close();
   const failed = cases.filter((c) => !c.ok);
   for (const c of failed) console.log(`  FAIL ${c.name}: got ${c.got}, want ${c.want}`);
