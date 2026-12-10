@@ -156,6 +156,10 @@ const isVarRef = (w) => {
 
 const isEmail = (w) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(w);
 
+// `user@10.0.0.5` is where ssh connects to: the key or password travels apart from it.
+const OCTET = '(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)';
+const LOGIN_AT_IP = new RegExp(`^[a-z_][a-z0-9_-]{0,31}@${OCTET}(?:\\.${OCTET}){3}$`);
+
 /**
  * Which common form a word has, or null. Order matters only for the label.
  * A password that happens to look like one of these is still caught by an
@@ -165,6 +169,7 @@ function commonForm(w) {
   const s = String(w);
   if (FORMATTED(s)) return 'formatted';
   if (isEmail(s)) return 'email';
+  if (LOGIN_AT_IP.test(s)) return 'host';
   if (isMessageId(s)) return 'id';
   if (isEventRef(s) || isAvisoRef(s) || isAutonomiaEventId(s)) return 'eventref';
   if (isShortHash(s)) return 'hash';
