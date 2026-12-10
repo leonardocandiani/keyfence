@@ -445,6 +445,8 @@ async function captureText(ctx, keep, logins = []) {
     const pending = [];
     const sizes = [];
     for (const rec of build(prompt, keep, d.cwd, logins, opts)) {
+      // The background classifier guesses; a guess never takes the place of a stored value.
+      if (ctx.background && cfg.capture.vault !== false) rec.alias = freeVaultAlias(rec);
       const items = Object.entries(rec.fields).map(([role, value]) => ({ value, rule: role, envName: rec.envNames[role] }));
       const r = save(items, prompt, d.cwd, cfg);
       require('./capture').remember(r.file, Object.fromEntries(r.saved.map((x) => [x.name, { alias: rec.alias, role: x.rule, environment: rec.environment }])));
@@ -485,6 +487,14 @@ function secondFactorNote(prompt) {
   return SECOND_FACTOR.test(prompt)
     ? "This account asks for a second factor or a code sent to the user: that step is the user's. Tell the user it is theirs to do, and never ask for, read or relay that code. "
     : '';
+}
+
+function freeVaultAlias(rec) {
+  try {
+    return require('./vault').freeAlias(rec.alias, rec.fields);
+  } catch {
+    return rec.alias;
+  }
 }
 
 async function storeInVault(rec, cfg) {

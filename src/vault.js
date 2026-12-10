@@ -170,6 +170,18 @@ function rotate(alias, fields, { exposed = false } = {}) {
   return describe(alias, s);
 }
 
+// An alias no stored value has to give way to: the alias itself, or `alias-2`, `-3`... when one of
+// these fields already holds something else. For writers that must never replace a value.
+function freeAlias(alias, fields) {
+  const v = load();
+  for (let i = 1; ; i++) {
+    const name = i === 1 ? alias : `${alias}-${i}`;
+    const s = v.secrets[name];
+    const clash = s && Object.entries(fields).some(([k, val]) => s.fingerprints[k] && s.fingerprints[k] !== fingerprint(v.salt, Buffer.from(String(val))));
+    if (!clash) return name;
+  }
+}
+
 /**
  * Keep a credential current without a person in the loop (capture). New alias:
  * add. Same values: nothing. Different values: rotate, merging the fields
@@ -397,4 +409,4 @@ function fingerprints() {
   }
 }
 
-module.exports = { add, upsert, move, rotate, duplicates, revoke, reactivate, remove, removeWhere, removeFieldsWhere, setPolicy, list, show, use, fingerprints, fingerprint, vaultDir, ALIAS, ENVIRONMENTS };
+module.exports = { add, upsert, freeAlias, move, rotate, duplicates, revoke, reactivate, remove, removeWhere, removeFieldsWhere, setPolicy, list, show, use, fingerprints, fingerprint, vaultDir, ALIAS, ENVIRONMENTS };

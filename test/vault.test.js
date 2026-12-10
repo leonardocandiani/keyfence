@@ -11,7 +11,11 @@ const { r } = require('./gen');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'keyfence-vault-'));
 process.env.KEYFENCE_VAULT_DIR = path.join(tmp, 'vault');
 process.env.KEYFENCE_VAULT_KEY_FILE = path.join(tmp, 'key');
+process.env.KEYFENCE_REGISTRY = path.join(tmp, 'registry.json');
+process.env.KEYFENCE_LOGS_DIR = path.join(tmp, 'logs');
 const cfgFile = path.join(tmp, 'config.json');
+// captureText runs in this process: without this it would write to the machine's own env file.
+process.env.KEYFENCE_CONFIG = cfgFile;
 fs.writeFileSync(cfgFile, JSON.stringify({ jev: { enabled: false }, capture: { globalFile: path.join(tmp, 'g.env') } }));
 const env = { ...process.env, KEYFENCE_CONFIG: cfgFile };
 const vault = require('../src/vault');
@@ -84,6 +88,33 @@ const rejects = async (p) => { try { await p; return false; } catch { return tru
     check(`a value saved as ${long} is marked`, list.some((x) => x.fp === vault.fingerprint(salt, value)), true);
   }
   check('an unknown environment is still refused', await rejects(vault.upsert('env/other', { value: r(30) }, { environment: 'qa' })), true);
+
+  // A guess of the background classifier never replaces a stored value (26/11: a skill name rotated
+  // the registry entry of a real credential). A value the user labelled still rotates it.
+  const { captureText } = require('../src/hook');
+  const cfg = require('../src/config').load();
+  const builder = require('../src/credential');
+  const realBuild = builder.build;
+  // Naming is pinned: what is under test is two values landing on the same entry name.
+  builder.build = (text, keep) => [{ alias: 'painel/default', environment: 'dev', provisional: false,
+    fields: { value: keep[0].value }, envNames: { value: 'PAINEL_VALUE' } }];
+  const capture = (value, background) => captureText({ d: { session_id: 'kf-norotate', cwd: tmp }, prompt: value, cfg, ttl: 60000, background, hidden: [] },
+    [{ value, rule: 'classifier', start: 0 }]);
+  const holds = (alias, value) => {
+    const kept = JSON.parse(fs.readFileSync(path.join(process.env.KEYFENCE_VAULT_DIR, 'vault.json'), 'utf8')).secrets[alias];
+    return Boolean(kept) && kept.fingerprints.value === vault.fingerprint(vault.fingerprints().salt, value);
+  };
+  const [first, guess, typed] = ['Aa1', 'Bb2', 'Cc3'].map((p) => `${p}${r(30)}`);
+  await capture(first, true);
+  const said = await capture(guess, true);
+  check('classifier: the stored value stays', holds('painel/default', first), true);
+  check('classifier: the new value gets a name of its own', holds('painel/default-2', guess), true);
+  check('classifier: the agent is told the new name', String(said).includes('painel/default-2'), true);
+  await capture(guess, true);
+  check('classifier: the same value again opens no third name', holds('painel/default-3', guess), false);
+  await capture(typed, false);
+  check('typed value still rotates the entry', holds('painel/default', typed), true);
+  builder.build = realBuild;
 
   // CLI: never a value, and adding needs a real terminal
   const cli = (args) => spawnSync(process.execPath, [path.join(BIN, 'keyfence.js'), ...args], { env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], input: `${token}\n` });
