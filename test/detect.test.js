@@ -210,7 +210,15 @@ for (const [text, secret, message] of [
   const pw = ['Zq7', r(5)].join(''); // always a digit, so it never passes for a word
   const long = ['Zq7!', r(10)].join('');
   const key = ['Vb4', r(25)].join('');
+  // Few distinct characters (entropy under 2.2): 1 in 1000 drawn passwords has this shape.
+  const few = ['Zq7', 'ZqZqZ'].join('');
   const caught = [
+    [`| Senha | ${few} |`, few],
+    [`password = "${few}"`, few],
+    [`DB_PASSWORD=${few}`, few],
+    [`{"senha": "${few}"}`, few],
+    [`**Senha:** \`${few}\``, few],
+    [`Usuário | Senha\n--- | ---\njoao | ${few}\n\nfim`, few],
     [`| **Senha** | \`${pw}\` |`, pw],
     [`| Senha | ${pw} |`, pw],
     [`| **Campo** | **Valor** |\n|---|---|\n| **Password** | **${long}** |`, long],
@@ -271,6 +279,12 @@ for (const [text, secret, message] of [
 
   // A numeric password is a password when typed under a password column or cell.
   if (!scan('| Senha | 739204 |', { message: true }).findings.some((f) => f.value === '739204')) { fail++; fps.push('  markdown numeric password missed (message)'); }
+  // The lower floor under a password label must not mark filler or templates.
+  const filler = ['a'.repeat(7) + '1', 'A'.repeat(11) + '9', '!'.repeat(10), '0'.repeat(9) + 'z'];
+  // Partial masks, an IP, a version and a format string stay as they were.
+  filler.push('*'.repeat(8) + '4321', '\u2022'.repeat(8) + '4321', 'x'.repeat(8) + '4321', ['1', '1', '1', '1'].join('.'), 'v' + '1.1.1.1', '%s'.repeat(5));
+  for (const f of filler) quiet.push(`| Senha | ${f} |`, `**Senha:** ${f}`, `password = ${f}`);
+  for (const t of ['<sua-senha>', '{{ password }}', '${SENHA}', '$(cat senha)', 'process.env.SENHA', 'changeme', 'password123', 'your_password', 'secrets.SENHA']) quiet.push(`| Senha | ${t} |`, `password = ${t}`);
   for (const text of quiet) {
     if (scan(text).findings.length) { fail++; fps.push(`  markdown false positive: ${text}`); }
   }
