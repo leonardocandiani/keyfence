@@ -156,6 +156,10 @@ const isVarRef = (w) => {
 
 const isEmail = (w) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(w);
 
+// `plugin:skill`, the skill named after its plugin (`codex:codex-rescue`): a public name. The hyphen
+// keeps `admin:admin` out.
+const PLUGIN_SKILL = /^(?=.*-)([a-z]+(?:-[a-z]+)*):\1(?:-[a-z]+)*$/;
+
 /**
  * Which common form a word has, or null. Order matters only for the label.
  * A password that happens to look like one of these is still caught by an
@@ -165,6 +169,7 @@ function commonForm(w) {
   const s = String(w);
   if (FORMATTED(s)) return 'formatted';
   if (isEmail(s)) return 'email';
+  if (PLUGIN_SKILL.test(s)) return 'skill';
   if (isMessageId(s)) return 'id';
   if (isEventRef(s) || isAvisoRef(s) || isAutonomiaEventId(s)) return 'eventref';
   if (isShortHash(s)) return 'hash';
