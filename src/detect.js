@@ -165,12 +165,12 @@ function looksSecret(v, labeled = false, message = false, shape = {}) {
   const h = entropy(v);
   // Under a label a weak password is still a password (robson9999): lower floor.
   const floor = labeled ? 2.2 : v.length < 16 ? 2.8 : 3.0;
-  if (/^[A-Za-z]+$/.test(v)) {
+  if (/^\p{L}+$/u.test(v)) { // accented letters are letters: `token: <a Portuguese word>` is prose
     // Under a password label a word is the password ("senha: flamengo"); under
     // token or key it is more likely a field name ("token": "Categoria").
     if (passwordLabel) return v.length >= 6;
     // A word (word, Word, WORD) is not a secret; random letters switch case often.
-    if (/^(?:[a-z]+|[A-Z][a-z]+|[A-Z]+)$/.test(v)) return false;
+    if (/^(?:\p{Ll}+|\p{Lu}\p{Ll}+|\p{Lu}+)$/u.test(v)) return false;
     // Short letters-only values are product names (LinkedIn) that switch case
     // as often as random text does.
     if (v.length < LETTERS_ONLY_MIN) return false;

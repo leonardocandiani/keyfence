@@ -276,6 +276,20 @@ for (const [text, secret, message] of [
   }
 }
 
+// An accented word is a word like any other: under a token or key label it is prose.
+// Under a password label a typed word is still the password.
+{
+  const words = [['migra', 'ção'].join(''), ['Valida', 'ções'].join(''), ['INTEGRA', 'ÇÃO'].join('')];
+  for (const w of words) {
+    for (const label of ['token', 'key', 'secret', 'chave', 'api_key']) {
+      for (const message of [false, true]) {
+        if (scan(`${label}: ${w}`, { message }).findings.length) { fail++; fps.push(`  accented word taken as a secret under ${label}`); }
+      }
+    }
+    if (!scan(`senha: ${w}`, { message: true }).findings.some((f) => f.value === w)) { fail++; fps.push('  accented password missed'); }
+  }
+}
+
 console.log(`positives: ${positives.length - miss.length}/${positives.length} rules caught every round (${ROUNDS} rounds)`);
 miss.forEach((m) => console.log(m));
 console.log(`negatives: ${negatives.length - fps.length}/${negatives.length} clean`);
