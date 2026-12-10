@@ -276,6 +276,10 @@ for (const [text, secret, message] of [
 
   // A numeric password is a password when typed under a password column or cell.
   if (!scan('| Senha | 739204 |', { message: true }).findings.some((f) => f.value === '739204')) { fail++; fps.push('  markdown numeric password missed (message)'); }
+  // The lower floor under a password label must not mark filler or templates.
+  const filler = ['a'.repeat(7) + '1', 'A'.repeat(11) + '9', '!'.repeat(10), '0'.repeat(9) + 'z'];
+  for (const f of filler) quiet.push(`| Senha | ${f} |`, `**Senha:** ${f}`, `password = ${f}`);
+  for (const t of ['<sua-senha>', '{{ password }}', '${SENHA}', '$(cat senha)', 'process.env.SENHA', 'changeme', 'password123', 'your_password', 'secrets.SENHA']) quiet.push(`| Senha | ${t} |`, `password = ${t}`);
   for (const text of quiet) {
     if (scan(text).findings.length) { fail++; fps.push(`  markdown false positive: ${text}`); }
   }
